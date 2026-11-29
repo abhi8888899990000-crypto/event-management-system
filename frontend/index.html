@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Gatherly — Browse Events &amp; Turnout Prediction</title>
+  <meta name="description" content="Event discovery, preference filtering, Razorpay test checkout, QR passes, and organizer attendance prediction.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="role-user landing-active">
+
+  <!-- ==================== SPARKLES LANDING PAGE ==================== -->
+  <section id="landingView" class="sparkles-landing" aria-label="Gatherly Welcome">
+    <h1 class="sparkles-title">Gatherly</h1>
+
+    <div class="sparkles-stage">
+      <!-- Gradient Glow Beam -->
+      <div class="beam-line beam-indigo-blur" aria-hidden="true"></div>
+      <div class="beam-line beam-indigo" aria-hidden="true"></div>
+      <div class="beam-line beam-sky-blur" aria-hidden="true"></div>
+      <div class="beam-line beam-sky" aria-hidden="true"></div>
+
+      <!-- Sparkles Particle Layer -->
+      <div id="sparklesMotion" class="sparkles-motion">
+        <canvas id="sparklesCanvas" class="sparkles-canvas" aria-hidden="true"></canvas>
+      </div>
+
+      <!-- Radial Vignette Mask -->
+      <div class="sparkles-mask" aria-hidden="true"></div>
+    </div>
+
+    <button type="button" id="btnLandingAccount" class="sparkles-account-btn" onclick="handleLandingAccountClick()">
+      Sign In
+    </button>
+  </section>
+
+  <!-- ==================== MAIN APPLICATION SHELL ==================== -->
+  <div id="mainAppShell" style="display: none;">
+
+  <!-- Single Clean Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#" class="brand" onclick="switchTab('discover'); return false;">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="gBrandGrad" x1="6" y1="6" x2="26" y2="26" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FFFFFF"/>
+                <stop offset="55%" stop-color="#C4B5FD"/>
+                <stop offset="100%" stop-color="#2B9DFF"/>
+              </linearGradient>
+            </defs>
+            <path d="M 22.5 10.5 A 8.5 8.5 0 1 0 24.5 16 H 16.8" stroke="url(#gBrandGrad)" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M 25.4 4.4 L 26 5.8 L 27.4 6.4 L 26 7 L 25.4 8.4 L 24.8 7 L 23.4 6.4 L 24.8 5.8 Z" fill="#7CC2FF"/>
+          </svg>
+        </span>
+        <span class="brand-name">Gatherly</span>
+        <span class="role-badge" id="userRolePill">User</span>
+      </a>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Primary Navigation">
+        <button type="button" role="tab" aria-selected="true" class="nav-tab active" data-tab="discover" id="navTabDiscover" onclick="switchTab('discover')">
+          <span id="tabDiscoverLabel">Browse Events</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="nav-tab attendee-only" data-tab="tickets" id="navTabTickets" onclick="switchTab('tickets')">
+          My Tickets
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="nav-tab organizer-only" data-tab="analytics" id="navTabAnalytics" onclick="switchTab('analytics')">
+          Dashboard
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="nav-tab organizer-only" data-tab="activity" id="navTabActivity" onclick="switchTab('activity')">
+          Activity
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="nav-tab organizer-only" data-tab="scanner" id="navTabScanner" onclick="switchTab('scanner')">
+          Gate Check-In
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span class="user-greeting" id="userNameDisplay">Guest User</span>
+        <button type="button" class="btn role-switch-btn" id="btnSwitchRole" title="Switch between User and Organizer views">
+          Switch to Organizer
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ==================== VIEW 1: BROWSE / DISCOVER EVENTS ==================== -->
+    <section class="view-section active" id="view-discover">
+      <header class="hero">
+        <h1 class="hero-title" id="discoverTitle">Browse Events</h1>
+        <div class="hero-actions organizer-only">
+          <button type="button" class="btn btn-primary" onclick="openCreateEventModal()">
+            + Create Event
+          </button>
+        </div>
+        <div class="horizon" aria-hidden="true">
+          <canvas id="heroStarsCanvas"></canvas>
+        </div>
+      </header>
+
+      <!-- User Preference Filter Bar (Attendee Only) -->
+      <section class="card filter-card attendee-only" aria-label="Filter Events">
+        <form id="prefForm" novalidate>
+          <div class="filter-row">
+            <div class="field">
+              <label class="field-label" for="eventSearchInput">Search</label>
+              <input type="search" id="eventSearchInput" class="input" placeholder="Title, city, or topic...">
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="prefLocation">Location</label>
+              <select class="select" id="prefLocation" name="location">
+                <option value="">All Cities</option>
+                <option value="Lagos">Lagos</option>
+                <option value="Abuja">Abuja</option>
+                <option value="Port Harcourt">Port Harcourt</option>
+                <option value="Ibadan">Ibadan</option>
+                <option value="Kano">Kano</option>
+                <option value="Oyo">Oyo</option>
+                <option value="Osun">Osun</option>
+                <option value="Birnin-Kebbi">Birnin-Kebbi</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="prefEventType">Event Type</label>
+              <select class="select" id="prefEventType" name="event_type">
+                <option value="">All Types</option>
+                <option value="Conference">Conference</option>
+                <option value="Workshop">Workshop</option>
+                <option value="Concert">Concert</option>
+                <option value="Seminar">Seminar</option>
+                <option value="Birthday">Birthday</option>
+                <option value="Christmas Eve">Christmas Eve</option>
+                <option value="Naming_Ceremony">Naming Ceremony</option>
+                <option value="Valedictory">Valedictory</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="prefTopic">Topic</label>
+              <select class="select" id="prefTopic" name="topic">
+                <option value="">All Topics</option>
+                <option value="Technology">Technology</option>
+                <option value="Music">Music</option>
+                <option value="Art">Art</option>
+                <option value="Business">Business</option>
+                <option value="Education">Education</option>
+                <option value="Fun">Fun</option>
+                <option value="Politics">Politics</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="prefMaxPrice">Max Price (&#8377;)</label>
+              <input type="number" step="any" min="0" class="input" id="prefMaxPrice" name="max_ticket_price" placeholder="Any">
+            </div>
+
+            <div class="field field-action">
+              <button type="button" class="btn btn-primary" id="btnGetRecs" onclick="handleGetRecommendations()">
+                Find Matches
+              </button>
+            </div>
+          </div>
+
+          <!-- Optional Extra Filters -->
+          <div class="filter-extra" id="moreFiltersRow" style="display: none;">
+            <div class="field">
+              <label class="field-label" for="prefMinPrice">Min Price (&#8377;)</label>
+              <input type="number" step="any" min="0" class="input" id="prefMinPrice" name="min_ticket_price" placeholder="0">
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="prefDay">Day of Week</label>
+              <select class="select" id="prefDay" name="day_of_week">
+                <option value="">Any Day</option>
+                <option value="Friday">Friday</option>
+                <option value="Saturday">Saturday</option>
+                <option value="Sunday">Sunday</option>
+                <option value="Monday">Monday</option>
+                <option value="Tuesday">Tuesday</option>
+                <option value="Wednesday">Wednesday</option>
+                <option value="Thursday">Thursday</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="prefWeather">Weather</label>
+              <select class="select" id="prefWeather" name="weather">
+                <option value="">Any</option>
+                <option value="Sunny">Sunny</option>
+                <option value="Cloudy">Cloudy</option>
+                <option value="Rainy">Rainy</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="filter-footer">
+            <button type="button" class="link-btn" id="btnToggleMoreFilters" onclick="toggleMoreFilters()">
+              + More Filters (Price min, Day, Weather)
+            </button>
+            <button type="button" class="link-btn muted" id="btnResetFilters">
+              Clear All Filters
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Organizer Catalog Search Bar (Organizer Only) -->
+      <div class="toolbar organizer-only">
+        <input type="search" id="organizerSearchInput" class="input" placeholder="Search events by title, city, or topic..." style="max-width: 340px;" oninput="loadEvents(this.value)">
+      </div>
+
+      <!-- Matching Summary Banner -->
+      <div id="matchSummaryBar" class="summary-banner" style="display: none;" role="status"></div>
+
+      <!-- Events Section Title -->
+      <div class="section-bar">
+        <h2 class="section-title" id="eventsCountHeader">Available Events</h2>
+      </div>
+
+      <!-- Events Grid -->
+      <div class="events-grid" id="eventsGrid"></div>
+    </section>
+
+    <!-- ==================== VIEW 2: MY TICKETS ==================== -->
+    <section class="view-section" id="view-tickets" style="display: none;">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">My Tickets</h1>
+          <p class="page-subtitle">Paid bookings with QR entry codes. Copy any code to test Gate Check-In.</p>
+        </div>
+      </div>
+      <div class="tickets-grid" id="userTicketsGrid"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: ORGANIZER DASHBOARD ==================== -->
+    <section class="view-section" id="view-analytics" style="display: none;">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Organizer Dashboard</h1>
+          <p class="page-subtitle">Track bookings, INR revenue, and estimated attendance across your events.</p>
+        </div>
+        <div class="page-header-actions">
+          <button type="button" class="btn btn-primary" onclick="openCreateEventModal()">
+            + Create New Event
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Clean KPI Cards -->
+      <div class="kpi-grid">
+        <div class="card kpi-card">
+          <span class="kpi-label">Total Events</span>
+          <strong class="kpi-value" id="kpiTotalEvents">0</strong>
+          <span class="kpi-hint">Created by you</span>
+        </div>
+
+        <div class="card kpi-card">
+          <span class="kpi-label">Paid Seats Sold</span>
+          <strong class="kpi-value" id="kpiTotalRegistrations">0</strong>
+          <span class="kpi-hint">Across your events</span>
+        </div>
+
+        <div class="card kpi-card">
+          <span class="kpi-label">Total Revenue</span>
+          <strong class="kpi-value accent-text" id="kpiTotalRevenue">&#8377;0.00</strong>
+          <span class="kpi-hint">Across your events (INR)</span>
+        </div>
+
+        <div class="card kpi-card">
+          <span class="kpi-label">Checked-In Attendance</span>
+          <strong class="kpi-value success-text" id="kpiTotalAttendance">0</strong>
+          <span class="kpi-hint">Members checked in (<span id="kpiConversion">0%</span>)</span>
+        </div>
+      </div>
+
+      <!-- Empty State for New Organizer (Task E) -->
+      <div id="organizerEmptyState" class="empty-box mb-4" style="display: none;">
+        <p style="font-weight: 600; color: var(--text-primary); margin-bottom: 0.35rem;">
+          No events yet. Create your first event to get a prediction.
+        </p>
+        <p class="table-sub" style="margin-bottom: 0.85rem;">
+          Your dashboard shows only your own events, paid bookings, INR revenue, and gate check-ins.
+        </p>
+        <button type="button" class="btn btn-primary btn-sm" onclick="openCreateEventModal()">+ Create First Event</button>
+      </div>
+
+      <!-- Interactive Data Visualizations (Organizer-Only DV) -->
+      <div class="dv-layout">
+        <div class="card chart-card dv-wide">
+          <div class="chart-header">
+            <div>
+              <h3>Forecast vs Bookings vs Checked-In</h3>
+              <p class="table-sub">Compares ML predicted demand against paid seats and gate check-ins per event.</p>
+            </div>
+            <div class="dv-legend" aria-hidden="true">
+              <span class="dv-leg-item"><i class="dv-dot dv-dot-pred"></i>Predicted</span>
+              <span class="dv-leg-item"><i class="dv-dot dv-dot-sold"></i>Paid Sold</span>
+              <span class="dv-leg-item"><i class="dv-dot dv-dot-in"></i>Checked-In</span>
+            </div>
+          </div>
+          <div id="dvForecastComparison" class="dv-chart-wrap"></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="chart-header">
+            <div>
+              <h3>Attendance Funnel &amp; Utilization</h3>
+              <p class="table-sub">Seat fill and check-in conversion rates.</p>
+            </div>
+            <span class="chip">Funnel</span>
+          </div>
+          <div id="dvConversionFunnel" class="dv-donut-panel"></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="chart-header">
+            <div>
+              <h3>Revenue Share by Event</h3>
+              <p class="table-sub">Paid INR revenue contribution across your events.</p>
+            </div>
+            <span class="chip">INR Share</span>
+          </div>
+          <div id="dvRevenueDonut" class="dv-donut-panel"></div>
+        </div>
+      </div>
+
+      <!-- 3 Organizer-Only Charts -->
+      <div class="charts-grid">
+        <div class="card chart-card">
+          <div class="chart-header">
+            <h3>Bookings per Event</h3>
+            <span class="chip">Your Events</span>
+          </div>
+          <div class="bar-list" id="chartEventBookings"></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="chart-header">
+            <h3>Revenue per Event (&#8377;)</h3>
+            <span class="chip">Your Events</span>
+          </div>
+          <div class="bar-list" id="chartEventRevenue"></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="chart-header">
+            <h3>Checked-In Attendance per Event</h3>
+            <span class="chip">Members</span>
+          </div>
+          <div class="bar-list" id="chartEventAttendance"></div>
+        </div>
+      </div>
+
+      <!-- My Events Table -->
+      <div class="card table-card">
+        <div class="table-header">
+          <div>
+            <h3>My Events: Bookings, Revenue &amp; Turnout</h3>
+            <p class="table-sub">Sold seats vs capacity, INR revenue, checked-in members, and predicted turnout.</p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Event Title</th>
+                <th>Location</th>
+                <th>Bookings / Capacity</th>
+                <th>Revenue (&#8377;)</th>
+                <th>Checked-In Members</th>
+                <th>Predicted Turnout</th>
+              </tr>
+            </thead>
+            <tbody id="eventBookingsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3B: ACTIVITY TIMELINE (ORGANIZER) ==================== -->
+    <section class="view-section" id="view-activity" style="display: none;">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Activity Log</h1>
+          <p class="page-subtitle">Append-only audit trail of your organizer actions (latest 50).</p>
+        </div>
+        <div class="page-header-actions">
+          <div class="field" style="min-width: 220px;">
+            <label class="field-label" for="activityEventFilter">Filter by Event</label>
+            <select id="activityEventFilter" class="select" onchange="loadActivityTimeline(this.value)">
+              <option value="">All My Activity</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" style="align-self: flex-end;" onclick="loadActivityTimeline()">
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <div class="card table-card">
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Time (UTC)</th>
+                <th>Action</th>
+                <th>Event</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="activityTimelineBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: GATE CHECK-IN ==================== -->
+    <section class="view-section" id="view-scanner" style="display: none;">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Gate Check-In</h1>
+          <p class="page-subtitle">Enter or scan a ticket code to confirm it is valid, paid, and unused.</p>
+        </div>
+      </div>
+
+      <div class="checkin-grid">
+        <div class="card checkin-form-card">
+          <h2>Verify Ticket Pass</h2>
+          <p class="table-sub" style="margin-bottom: 1.25rem;">
+            Every check-in verifies three conditions before entry: <strong>Valid Code</strong>, <strong>Paid Status</strong>, and <strong>Unused</strong>.
+          </p>
+
+          <form id="qrVerifyForm">
+            <div class="field" style="margin-bottom: 1rem;">
+              <label class="field-label" for="qrTokenInput">Ticket Code or QR Token</label>
+              <input type="text" id="qrTokenInput" class="input" placeholder="Paste ticket code or QR token..." required>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">
+              Verify &amp; Check In
+            </button>
+          </form>
+        </div>
+
+        <div class="card checkin-status-card">
+          <h2>Check-In Status</h2>
+          <div id="scanResultDisplay" class="scan-status-box">
+            <div class="empty-box">Ready to verify a ticket code.</div>
+          </div>
+
+          <h3 class="sub-heading">Recent Gate Scans</h3>
+          <div id="scanLogContainer" class="scan-log-list">
+            <p class="table-sub">No scans recorded in this session yet.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  </div>
+
+  <!-- ==================== SIGN IN / REGISTER MODAL ==================== -->
+  <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h2 id="authModalTitle">Sign In</h2>
+        <button type="button" class="icon-close" onclick="closeAuthModal()" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="seg-tabs">
+        <button type="button" class="seg-tab active" id="tabSignIn" onclick="switchAuthTab('login')">Sign In</button>
+        <button type="button" class="seg-tab" id="tabRegister" onclick="switchAuthTab('register')">Create Account</button>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLoginSubmit(event)">
+        <div class="field mb-3">
+          <label class="field-label" for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" class="input" placeholder="you@example.com" required autocomplete="username">
+        </div>
+        <div class="field mb-4">
+          <label class="field-label" for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" class="input" placeholder="Enter password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary w-full" id="btnLoginSubmit">Sign In</button>
+      </form>
+
+      <form id="registerForm" style="display: none;" onsubmit="handleRegisterSubmit(event)">
+        <div class="field mb-3">
+          <label class="field-label" for="regName">Full Name</label>
+          <input type="text" id="regName" class="input" placeholder="e.g. Priya Sharma" required>
+        </div>
+        <div class="field mb-3">
+          <label class="field-label" for="regEmail">Email</label>
+          <input type="email" id="regEmail" class="input" placeholder="you@example.com" required autocomplete="username">
+        </div>
+        <div class="field mb-4">
+          <label class="field-label" for="regPassword">Password</label>
+          <input type="password" id="regPassword" class="input" placeholder="Min 6 characters" required autocomplete="new-password">
+        </div>
+        <button type="submit" class="btn btn-primary w-full" id="btnRegisterSubmit">Create Account</button>
+      </form>
+
+      <div id="authSessionFooter" class="auth-footer" style="display: none;">
+        <span id="authSignedInLabel" class="table-sub"></span>
+        <div class="auth-footer-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="btnEnterWebsiteFromAuth" style="display: none;" onclick="enterHomePage()">Enter Website</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="handleLogout()">Sign Out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== EVENT DETAIL MODAL ==================== -->
+  <div class="modal-backdrop" id="eventDetailModal" role="dialog" aria-modal="true" aria-labelledby="detailEventTitle">
+    <div class="modal modal-md">
+      <div class="modal-head">
+        <h2 id="detailEventTitle">Event Details</h2>
+        <button type="button" class="icon-close" onclick="closeEventDetailModal()" aria-label="Close modal">&times;</button>
+      </div>
+      <div id="eventDetailBody"></div>
+    </div>
+  </div>
+
+  <!-- ==================== BOOKING & RAZORPAY CHECKOUT MODAL ==================== -->
+  <div class="modal-backdrop" id="bookingModal" role="dialog" aria-modal="true" aria-labelledby="modalEventTitle">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h2>Book Ticket</h2>
+        <button type="button" class="icon-close" onclick="closeBookingModal()" aria-label="Close modal">&times;</button>
+      </div>
+
+      <!-- Clear 3-Step Indicator -->
+      <div class="stepper">
+        <span class="step active" id="bookStep1">1. Tickets</span>
+        <span class="step" id="bookStep2">2. Razorpay Pay</span>
+        <span class="step" id="bookStep3">3. QR Ticket</span>
+      </div>
+
+      <div id="bookingFormBox">
+        <h3 id="modalEventTitle" class="modal-event-name">Event Name</h3>
+        <p class="table-sub mb-3">Price per ticket: <strong id="modalEventPrice">&#8377;0.00</strong></p>
+
+        <div class="field mb-3">
+          <label class="field-label" for="modalTicketQty">Quantity</label>
+          <input type="number" id="modalTicketQty" class="input" min="1" max="10" value="1">
+        </div>
+
+        <div class="total-bar">
+          <span>Total Amount</span>
+          <strong id="modalTotalAmount">&#8377;0.00</strong>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeBookingModal()">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btnConfirmBooking" onclick="confirmBooking()">
+            Continue to Payment
+          </button>
+        </div>
+      </div>
+
+      <div id="razorpayCheckoutBox" style="display: none;"></div>
+      <div id="bookingSuccessBox" style="display: none;"></div>
+    </div>
+  </div>
+
+  <!-- ==================== CREATE EVENT MODAL (ORGANIZER) ==================== -->
+  <div class="modal-backdrop" id="createEventModal" role="dialog" aria-modal="true" aria-labelledby="createModalHeading">
+    <div class="modal modal-lg">
+      <div class="modal-head">
+        <div>
+          <h2 id="createModalHeading">Create Event</h2>
+          <p class="table-sub">Enter event conditions, preview expected attendance, and publish.</p>
+        </div>
+        <button type="button" class="icon-close" onclick="closeCreateEventModal()" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="createEventForm" novalidate>
+        <div class="form-grid-2">
+          <div class="field span-2">
+            <label class="field-label" for="newEventTitle">Event Title *</label>
+            <input type="text" id="newEventTitle" name="title" class="input" placeholder="e.g. Cloud &amp; AI Builders Summit" required>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="newEventType">Event Type *</label>
+            <select id="newEventType" name="event_type" class="select" required>
+              <option value="Conference">Conference</option>
+              <option value="Workshop">Workshop</option>
+              <option value="Concert">Concert</option>
+              <option value="Seminar">Seminar</option>
+              <option value="Birthday">Birthday</option>
+              <option value="Christmas Eve">Christmas Eve</option>
+              <option value="Naming_Ceremony">Naming Ceremony</option>
+              <option value="Valedictory">Valedictory</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="newLocation">Location *</label>
+            <select id="newLocation" name="location" class="select" required>
+              <option value="Lagos">Lagos</option>
+              <option value="Abuja">Abuja</option>
+              <option value="Port Harcourt">Port Harcourt</option>
+              <option value="Ibadan">Ibadan</option>
+              <option value="Kano">Kano</option>
+              <option value="Oyo">Oyo</option>
+              <option value="Osun">Osun</option>
+              <option value="Birnin-Kebbi">Birnin-Kebbi</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="newTopic">Topic *</label>
+            <select id="newTopic" name="topic" class="select" required>
+              <option value="Technology">Technology</option>
+              <option value="Music">Music</option>
+              <option value="Art">Art</option>
+              <option value="Business">Business</option>
+              <option value="Education">Education</option>
+              <option value="Fun">Fun</option>
+              <option value="Politics">Politics</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="newDay">Day of Week</label>
+            <select id="newDay" name="day_of_week" class="select">
+              <option value="Saturday">Saturday</option>
+              <option value="Sunday">Sunday</option>
+              <option value="Friday">Friday</option>
+              <option value="Monday">Monday</option>
+              <option value="Tuesday">Tuesday</option>
+              <option value="Wednesday">Wednesday</option>
+              <option value="Thursday">Thursday</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="newWeather">Expected Weather</label>
+            <select id="newWeather" name="weather" class="select">
+              <option value="Sunny">Sunny</option>
+              <option value="Cloudy">Cloudy</option>
+              <option value="Rainy">Rainy</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="newSponsor">Sponsored?</label>
+            <select id="newSponsor" name="sponsor" class="select">
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid-3 mt-3">
+          <div class="field">
+            <label class="field-label" for="newPrice">Ticket Price (&#8377;) *</label>
+            <input type="text" inputmode="decimal" id="newPrice" name="ticket_price" class="input" value="150" required>
+          </div>
+          <div class="field">
+            <label class="field-label" for="newCapacity">Seat Capacity *</label>
+            <input type="text" inputmode="numeric" id="newCapacity" name="capacity" class="input" value="3500" required>
+          </div>
+          <div class="field">
+            <label class="field-label" for="newSpeakers">Speakers *</label>
+            <input type="text" inputmode="numeric" id="newSpeakers" name="number_of_speakers" class="input" value="4" required>
+          </div>
+          <div class="field">
+            <label class="field-label" for="newDuration">Duration (Hours) *</label>
+            <input type="text" inputmode="decimal" id="newDuration" name="duration_hours" class="input" value="3" required>
+          </div>
+          <div class="field">
+            <label class="field-label" for="newBudget">Marketing Budget (&#8377;) *</label>
+            <input type="text" inputmode="decimal" id="newBudget" name="marketing_budget" class="input" value="5500" required>
+          </div>
+          <div class="field">
+            <label class="field-label" for="newSocialPromo">Social Promo?</label>
+            <select id="newSocialPromo" name="social_media_promotion" class="select">
+              <option value="1">Yes</option>
+              <option value="0">No</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="createPredictPreview" class="predict-box" style="display: none;"></div>
+
+        <div class="modal-actions modal-actions-split">
+          <button type="button" class="btn btn-secondary" onclick="closeCreateEventModal()">Cancel</button>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-outline" id="btnPredictEvent" onclick="predictEventTurnoutPreview()">
+              Predict Attendance
+            </button>
+            <button type="submit" class="btn btn-primary" id="btnSubmitNewEvent">
+              Publish Event
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="js/sparkles.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
