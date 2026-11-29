@@ -330,7 +330,7 @@ def recalibrate_over_capacity_predictions():
 
 
 def normalize_existing_dataset_ticket_prices():
-    """Upgrade legacy decimal dataset ticket prices in SQLite/Postgres cleanly to 199, 299, or 399."""
+    """Upgrade ALL event ticket prices in DB to whole INR tiers (199, 299, 399)."""
     with db_session() as (_conn, cursor):
         cursor.execute(
             """
@@ -340,8 +340,7 @@ def normalize_existing_dataset_ticket_prices():
                 WHEN ticket_price < 130 THEN 299.0
                 ELSE 399.0
             END
-            WHERE source = 'dataset'
-              AND ticket_price NOT IN (199.0, 299.0, 399.0)
+            WHERE ticket_price NOT IN (199.0, 299.0, 399.0)
             """
         )
         return int(cursor.rowcount or 0)
