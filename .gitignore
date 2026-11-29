@@ -1,0 +1,26 @@
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Environment variables & secrets
+.env
+.env.*
+
+# Runtime SQLite databases & backups (initialized automatically by backend/app.py)
+backend/data/*.db
+backend/data/*.db.bak*
+*.sqlite
+*.sqlite3
+
+# Oversized Random Forest model artifacts (>100 MB GitHub file limit; regenerated via train.py)
+backend/data/models/*random_forest*.joblib
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.log
+tmp/
