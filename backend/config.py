@@ -47,7 +47,7 @@ LEVEL_0_BASELINE_MAE = 626.74
 LEVEL_0_DEFAULT_MEAN = 2530.43  # Fallback default mean attendance if dataset not yet processed
 
 SECRET_KEY = os.environ.get("SECRET_KEY", "smart_event_management_secret_key_2026")
-PORT = 5000
+PORT = int(os.environ.get("PORT", 5000))
 
 # Razorpay Test Mode settings (falls back safely to local test simulator when unset)
 RAZORPAY_KEY_ID = os.environ.get("RAZORPAY_KEY_ID", "rzp_test_gatherly_demo")

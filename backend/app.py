@@ -3,13 +3,14 @@ import os
 import sys
 from flask import Flask, jsonify, request, send_from_directory, session
 from flask_cors import CORS
+from werkzeug.middleware.proxy_fix import ProxyFix
 import pandas as pd
 
 # Add project root to sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from backend.config import DATASET_PATH, PORT, SECRET_KEY
-from backend.database import init_db
+from backend.database import init_db, is_postgres
 from backend.ml.pipeline import ml_service
 from backend.ml.preprocessor import NumericValidationError, SchemaValidationError, validate_schema
 from backend.ml.recommender import recommend_events
@@ -48,9 +49,12 @@ from backend.services.qr_service import get_ticket_event_owner, verify_and_check
 
 frontend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "frontend"))
 app = Flask(__name__, static_folder=frontend_dir, static_url_path="")
+app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 app.secret_key = SECRET_KEY
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+if os.environ.get("RENDER") == "true":
+    app.config["SESSION_COOKIE_SECURE"] = True
 CORS(app, supports_credentials=True)
 
 init_db()
@@ -129,6 +133,11 @@ def _ensure_event_owner(event_id):
 
 
 # ==================== STATIC / FRONTEND ROUTES ====================
+@app.route("/api/health", methods=["GET"])
+def api_health():
+    return jsonify({"status": "ok", "database": "postgres" if is_postgres() else "sqlite"}), 200
+
+
 @app.route("/")
 def index():
     return send_from_directory(frontend_dir, "index.html")

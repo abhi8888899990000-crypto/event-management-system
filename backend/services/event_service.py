@@ -117,7 +117,7 @@ def get_all_events(limit=50, offset=0, search=None, event_type=None, location=No
             params.append(str(source))
 
         if search:
-            query += " AND (title LIKE ? OR topic LIKE ? OR location LIKE ?)"
+            query += " AND (LOWER(title) LIKE LOWER(?) OR LOWER(topic) LIKE LOWER(?) OR LOWER(location) LIKE LOWER(?))"
             wildcard = f"%{search}%"
             params.extend([wildcard, wildcard, wildcard])
 

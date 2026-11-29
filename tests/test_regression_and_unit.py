@@ -699,6 +699,33 @@ class RegressionAndUnitTests(unittest.TestCase):
         self.assertEqual(ok_login.status_code, 200)
         self.assertEqual(ok_login.get_json()["user"]["username"], uname)
 
+    def test_postgres_sql_translation_and_health_endpoint(self):
+        """Health check returns OK and Postgres SQL translator handles placeholders, RETURNING, and OR IGNORE."""
+        from backend.database import _translate_sql_for_postgres
+
+        health = app.test_client().get("/api/health")
+        self.assertEqual(health.status_code, 200)
+        self.assertEqual(health.get_json()["status"], "ok")
+
+        pg_insert, pk = _translate_sql_for_postgres(
+            "INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)"
+        )
+        self.assertEqual(pk, "user_id")
+        self.assertIn("%s", pg_insert)
+        self.assertTrue(pg_insert.endswith("RETURNING user_id"))
+
+        pg_literal, _ = _translate_sql_for_postgres(
+            "SELECT * FROM events WHERE title = 'Why?' AND location = ?"
+        )
+        self.assertIn("'Why?'", pg_literal)
+        self.assertIn("location = %s", pg_literal)
+
+        pg_ignore, pk_ignore = _translate_sql_for_postgres(
+            "INSERT OR IGNORE INTO attendance (ticket_id, event_id, checked_in_at, checkin_by) VALUES (?, ?, ?, ?)"
+        )
+        self.assertIsNone(pk_ignore)
+        self.assertIn("ON CONFLICT DO NOTHING", pg_ignore)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,7 +1,7 @@
 """Append-only audit logging helper and activity/event-history queries (Tasks B & C)."""
 import json
 from flask import has_request_context, request, session
-from backend.database import db_session
+from backend.database import db_session, json_int_expr
 
 _SENSITIVE_KEYS = {
     "password",
@@ -109,11 +109,12 @@ def get_activity_timeline(user_id, event_id=None, limit=50):
         """
         params = [int(user_id)]
         if event_id is not None:
-            base_sql += """
+            json_ev_expr = json_int_expr("a.details", "event_id")
+            base_sql += f"""
               AND (
                   (a.entity_type = 'event' AND a.entity_id = ?)
                   OR COALESCE(bk.event_id, pr.event_id) = ?
-                  OR CAST(json_extract(a.details, '$.event_id') AS INTEGER) = ?
+                  OR {json_ev_expr} = ?
               )
             """
             ev_int = int(event_id)
@@ -128,9 +129,10 @@ def get_activity_timeline(user_id, event_id=None, limit=50):
 
 def get_event_audit_history(event_id):
     """Fetch full audit trail for one event cleanly ordered chronologically."""
+    json_ev_expr = json_int_expr("a.details", "event_id")
     with db_session() as (_conn, cursor):
         rows = cursor.execute(
-            """
+            f"""
             SELECT
                 a.id,
                 a.created_at,
@@ -146,7 +148,7 @@ def get_event_audit_history(event_id):
             WHERE (a.entity_type = 'event' AND a.entity_id = ?)
                OR bk.event_id = ?
                OR pr.event_id = ?
-               OR CAST(json_extract(a.details, '$.event_id') AS INTEGER) = ?
+               OR {json_ev_expr} = ?
             ORDER BY a.created_at ASC, a.id ASC
             """,
             (int(event_id), int(event_id), int(event_id), int(event_id)),

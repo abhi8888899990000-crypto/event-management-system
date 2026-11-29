@@ -21,10 +21,7 @@ def get_overview_metrics(organizer_id):
                 COUNT(*) AS paid_bookings,
                 COALESCE(SUM(b.quantity), 0) AS paid_seats,
                 COALESCE(SUM(CASE WHEN b.checked_in > 0 THEN b.quantity ELSE 0 END), 0) AS checked_in_members,
-                ROUND(
-                    100.0 * COALESCE(SUM(CASE WHEN b.checked_in > 0 THEN b.quantity ELSE 0 END), 0) / NULLIF(COALESCE(SUM(b.quantity), 0), 0),
-                    1
-                ) AS turnout_pct
+                100.0 * COALESCE(SUM(CASE WHEN b.checked_in > 0 THEN b.quantity ELSE 0 END), 0) / NULLIF(COALESCE(SUM(b.quantity), 0), 0) AS turnout_pct
             FROM bookings b
             JOIN events e ON e.event_id = b.event_id
             WHERE e.organizer_id = ? AND e.source = 'organizer' AND b.status = 'paid'
@@ -67,7 +64,7 @@ def get_overview_metrics(organizer_id):
     paid_bookings = int(paid_row["paid_bookings"] or 0)
     paid_seats = int(paid_row["paid_seats"] or 0)
     checked_in = int(paid_row["checked_in_members"] or 0)
-    turnout_pct = float(paid_row["turnout_pct"] or 0.0)
+    turnout_pct = round(float(paid_row["turnout_pct"] or 0.0), 1)
     total_revenue = round(float(rev_row["total_revenue"] or 0.0), 2)
 
     return {
@@ -103,7 +100,7 @@ def get_attribute_distributions(organizer_id):
                 COALESCE(b_agg.paid_bookings, 0) AS paid_bookings,
                 COALESCE(b_agg.paid_seats, 0) AS registrations,
                 COALESCE(b_agg.checked_in_count, 0) AS actual_attendance,
-                ROUND(COALESCE(p_agg.revenue_inr, 0.0), 2) AS revenue
+                COALESCE(p_agg.revenue_inr, 0.0) AS revenue
             FROM events e
             LEFT JOIN (
                 SELECT
@@ -163,7 +160,7 @@ def get_attribute_distributions(organizer_id):
                     LOWER(TRIM(event_type)) AS type_key,
                     MAX(TRIM(event_type)) AS event_type,
                     COUNT(*) AS cnt,
-                    ROUND(AVG(previous_attendance)) AS avg_turnout
+                    AVG(previous_attendance) AS avg_turnout
                 FROM events
                 WHERE source = 'dataset'
                 GROUP BY LOWER(TRIM(event_type))
@@ -171,7 +168,7 @@ def get_attribute_distributions(organizer_id):
             LEFT JOIN (
                 SELECT
                     LOWER(TRIM(event_type)) AS type_key,
-                    ROUND(AVG(predicted_attendance)) AS avg_predicted
+                    AVG(predicted_attendance) AS avg_predicted
                 FROM events
                 WHERE organizer_id = ? AND source = 'organizer'
                 GROUP BY LOWER(TRIM(event_type))
@@ -185,8 +182,8 @@ def get_attribute_distributions(organizer_id):
             {
                 "event_type": str(r["event_type"]),
                 "count": int(r["count"] or 0),
-                "avg_attendance": int(r["avg_attendance"] or 0),
-                "organizer_avg_predicted": float(r["organizer_avg_predicted"]) if r["organizer_avg_predicted"] is not None else None,
+                "avg_attendance": int(round(float(r["avg_attendance"] or 0))),
+                "organizer_avg_predicted": round(float(r["organizer_avg_predicted"])) if r["organizer_avg_predicted"] is not None else None,
             }
             for r in benchmark_rows
         ]
