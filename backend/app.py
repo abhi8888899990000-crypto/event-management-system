@@ -154,6 +154,7 @@ def api_register():
             email=data.get("email"),
             password=data.get("password"),
             role=data.get("role", "user"),
+            username=data.get("username"),
         )
         _set_session_user(user)
         return jsonify({"success": True, "user": user}), 201
@@ -164,15 +165,19 @@ def api_register():
 @app.route("/api/auth/login", methods=["POST"])
 def api_login():
     data = request.get_json() or {}
-    user = authenticate_user(data.get("email"), data.get("password"))
+    user = authenticate_user(
+        email=data.get("email"),
+        password=data.get("password"),
+        username=data.get("username"),
+    )
     if not user:
-        return jsonify({"success": False, "error": "Invalid email or password."}), 401
+        return jsonify({"success": False, "error": "Invalid username or password."}), 401
     _set_session_user(user)
     log_action(
         "LOGIN",
         entity_type="user",
         entity_id=user["user_id"],
-        details={"email": user["email"]},
+        details={"username": user["name"], "email": user["email"]},
         user_id=user["user_id"],
         role=user["role"],
     )
@@ -207,6 +212,7 @@ def api_auth_me():
         "user": {
             "user_id": session["user_id"],
             "name": session["name"],
+            "username": session["name"],
             "email": session["email"],
             "role": session["role"],
         },

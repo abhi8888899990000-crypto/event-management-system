@@ -664,6 +664,41 @@ class RegressionAndUnitTests(unittest.TestCase):
         self.assertEqual(back_user["name"], "Priya Nair")
         self.assertEqual(back_user["role"], "user")
 
+    def test_username_and_password_only_registration_and_login(self):
+        """Users can register and sign in using only username and password without email."""
+        c = app.test_client()
+        uname = f"abhi_{os.urandom(4).hex()}"
+
+        reg = c.post("/api/auth/register", json={
+            "username": uname,
+            "password": "Secret123",
+            "role": "user",
+        })
+        self.assertEqual(reg.status_code, 201)
+        u_obj = reg.get_json()["user"]
+        self.assertEqual(u_obj["name"], uname)
+        self.assertEqual(u_obj["username"], uname)
+
+        dup = app.test_client().post("/api/auth/register", json={
+            "username": uname,
+            "password": "AnotherPassword",
+        })
+        self.assertEqual(dup.status_code, 400)
+
+        c.post("/api/auth/logout")
+        bad_login = c.post("/api/auth/login", json={
+            "username": uname,
+            "password": "WrongPassword",
+        })
+        self.assertEqual(bad_login.status_code, 401)
+
+        ok_login = c.post("/api/auth/login", json={
+            "username": uname,
+            "password": "Secret123",
+        })
+        self.assertEqual(ok_login.status_code, 200)
+        self.assertEqual(ok_login.get_json()["user"]["username"], uname)
+
 
 if __name__ == "__main__":
     unittest.main()

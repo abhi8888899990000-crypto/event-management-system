@@ -31,17 +31,17 @@ const API = {
   },
 
   // Auth
-  register(name, email, password, role) {
+  register(username, password, role) {
     return this.request('/api/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ name, email, password, role })
+      body: JSON.stringify({ username, password, role })
     });
   },
 
-  login(email, password) {
+  login(username, password) {
     return this.request('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password })
+      body: JSON.stringify({ username, password })
     });
   },
 

@@ -2,60 +2,78 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from backend.database import db_session
 
 
-def register_user(name, email, password, role="user"):
-    name = (name or "").strip()
-    email = (email or "").strip().lower()
+def register_user(name=None, email=None, password=None, role="user", username=None):
+    resolved_username = (username or name or "").strip()
+    resolved_email = (email or "").strip().lower()
     password = (password or "").strip()
 
-    if not name or not email or not password:
-        raise ValueError("Name, email, and password are required.")
+    if not resolved_username or not password:
+        raise ValueError("Username and password are required.")
 
     if role not in ["user", "organizer", "admin"]:
         role = "user"
 
+    stored_email = resolved_email or resolved_username.lower()
     hashed_pw = generate_password_hash(password)
     with db_session() as (_conn, cursor):
-        cursor.execute("SELECT user_id FROM users WHERE LOWER(email) = LOWER(?)", (email,))
-        if cursor.fetchone():
-            raise ValueError(f"User with email '{email}' already exists.")
+        if resolved_email:
+            cursor.execute("SELECT user_id FROM users WHERE LOWER(email) = LOWER(?)", (stored_email,))
+            if cursor.fetchone():
+                raise ValueError(f"User with email '{stored_email}' already exists.")
+        else:
+            cursor.execute(
+                "SELECT user_id FROM users WHERE LOWER(name) = LOWER(?) OR LOWER(email) = LOWER(?)",
+                (resolved_username, stored_email),
+            )
+            if cursor.fetchone():
+                raise ValueError(f"Username '{resolved_username}' is already taken.")
 
         cursor.execute(
             """
             INSERT INTO users (name, email, password_hash, role)
             VALUES (?, ?, ?, ?)
             """,
-            (name, email, hashed_pw, role),
+            (resolved_username, stored_email, hashed_pw, role),
         )
         user_id = cursor.lastrowid
 
     return {
         "user_id": user_id,
-        "name": name,
-        "email": email,
+        "name": resolved_username,
+        "username": resolved_username,
+        "email": stored_email,
         "role": role,
     }
 
 
-def authenticate_user(email, password):
-    email = (email or "").strip().lower()
+def authenticate_user(email=None, password=None, username=None):
+    identifier = (username or email or "").strip().lower()
     password = (password or "").strip()
 
-    if not email or not password:
+    if not identifier or not password:
         return None
 
     with db_session() as (_conn, cursor):
-        cursor.execute("SELECT * FROM users WHERE LOWER(email) = LOWER(?)", (email,))
-        user = cursor.fetchone()
+        rows = cursor.execute(
+            """
+            SELECT * FROM users
+            WHERE LOWER(email) = LOWER(?) OR LOWER(name) = LOWER(?)
+            ORDER BY CASE WHEN LOWER(email) = LOWER(?) THEN 0 ELSE 1 END, user_id DESC
+            """,
+            (identifier, identifier, identifier),
+        ).fetchall()
 
-    if not user or not check_password_hash(user["password_hash"], password):
-        return None
+    for user in rows:
+        if check_password_hash(user["password_hash"], password):
+            return {
+                "user_id": user["user_id"],
+                "name": user["name"],
+                "username": user["name"],
+                "email": user["email"],
+                "role": user["role"],
+            }
 
-    return {
-        "user_id": user["user_id"],
-        "name": user["name"],
-        "email": user["email"],
-        "role": user["role"],
-    }
+    return None
 
 
 def switch_user_role(user_id, target_role):

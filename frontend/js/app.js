@@ -1139,7 +1139,7 @@ function formatAuditDetails(entry) {
     return `Actual updated to ${obj.corrected_value ?? "-"} (predicted ${Math.round(obj.predicted_value || 0)})`;
   }
   if (entry.action === "LOGIN") {
-    return `Signed in (${obj.email || entry.role})`;
+    return `Signed in (${obj.username || obj.email || entry.role})`;
   }
   return entry.details || "-";
 }
@@ -1495,10 +1495,10 @@ function switchAuthTab(mode) {
 
 async function handleLoginSubmit(e) {
   if (e?.preventDefault) e.preventDefault();
-  const email = (document.getElementById("loginEmail").value || "").trim();
+  const username = (document.getElementById("loginUsername").value || "").trim();
   const password = (document.getElementById("loginPassword").value || "").trim();
-  if (!email || !password) {
-    showToast("Enter both email and password.", "error");
+  if (!username || !password) {
+    showToast("Enter both username and password.", "error");
     return;
   }
 
@@ -1506,7 +1506,7 @@ async function handleLoginSubmit(e) {
   btn.disabled = true;
   btn.textContent = "Signing in...";
 
-  const res = await API.login(email, password);
+  const res = await API.login(username, password);
   btn.disabled = false;
   btn.textContent = "Sign In";
 
@@ -1514,19 +1514,22 @@ async function handleLoginSubmit(e) {
     closeAuthModal();
     applyAuthenticatedSession(res.data.user, `Signed in as ${res.data.user.name}.`, "success");
   } else {
-    showToast(getErrMsg(res, "Invalid email or password."), "error");
+    showToast(getErrMsg(res, "Invalid username or password."), "error");
   }
 }
 
 async function handleRegisterSubmit(e) {
   if (e?.preventDefault) e.preventDefault();
-  const name = (document.getElementById("regName").value || "").trim();
-  const email = (document.getElementById("regEmail").value || "").trim();
+  const username = (document.getElementById("regUsername").value || "").trim();
   const password = (document.getElementById("regPassword").value || "").trim();
   const role = "user";
 
-  if (!name || !email || !password) {
-    showToast("All fields are required.", "error");
+  if (!username || !password) {
+    showToast("Username and password are required.", "error");
+    return;
+  }
+  if (password.length < 6) {
+    showToast("Password must be at least 6 characters.", "error");
     return;
   }
 
@@ -1534,7 +1537,7 @@ async function handleRegisterSubmit(e) {
   btn.disabled = true;
   btn.textContent = "Creating Account...";
 
-  const res = await API.register(name, email, password, role);
+  const res = await API.register(username, password, role);
   btn.disabled = false;
   btn.textContent = "Create Account";
 
