@@ -5,8 +5,8 @@ import time
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
-from sklearn.linear_model import LinearRegression, Ridge
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, r2_score
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
@@ -37,13 +37,9 @@ def evaluate_level_0_baseline(y_train, y_test):
 def _build_regressor(model_type):
     if model_type == "random_forest":
         return RandomForestRegressor(n_estimators=80, max_depth=16, n_jobs=-1, random_state=42)
-    if model_type == "hist_gb":
-        return HistGradientBoostingRegressor(
-            max_iter=200, learning_rate=0.08, max_leaf_nodes=63, random_state=42
-        )
     if model_type == "linear":
         return LinearRegression()
-    return Ridge(alpha=1.0, random_state=42)
+    raise ValueError(f"Unsupported model_type '{model_type}'. Expected 'linear' or 'random_forest'.")
 
 
 def _record_model_version(version_name, mae, level_0_mae, file_path):
@@ -63,8 +59,8 @@ def _record_model_version(version_name, mae, level_0_mae, file_path):
 def train_and_save_pipeline(
     csv_path=DATASET_PATH,
     max_rows=None,
-    model_type="ridge",
-    version_name="v1.0-ridge",
+    model_type="linear",
+    version_name="v1.0-linear",
     models_dir=MODELS_DIR,
 ):
     """

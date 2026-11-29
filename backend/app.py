@@ -624,7 +624,7 @@ def api_train_model():
     max_rows = data.get("max_rows", 50000)
     model_type = data.get("model_type")
     try:
-        if model_type in ("linear", "random_forest", "ridge", "hist_gb"):
+        if model_type in ("linear", "random_forest"):
             version_name = data.get("version_name", f"v1.0-{model_type}")
             meta = train_and_save_pipeline(max_rows=max_rows, model_type=model_type, version_name=version_name)
         else:
