@@ -97,11 +97,11 @@ def calculate_event_similarity(event_row, prefs):
         if min_p <= price <= max_p:
             matched += 1
             if has_min and has_max:
-                reasons.append(f"Ticket price ₹{price:.2f} within [₹{min_p:.0f}–₹{max_p:.0f}]")
+                reasons.append(f"Ticket price ₹{price:.0f} within [₹{min_p:.0f}–₹{max_p:.0f}]")
             elif has_min:
-                reasons.append(f"Ticket price ₹{price:.2f} meets minimum ₹{min_p:.0f}")
+                reasons.append(f"Ticket price ₹{price:.0f} meets minimum ₹{min_p:.0f}")
             else:
-                reasons.append(f"Ticket price ₹{price:.2f} within budget ≤ ₹{max_p:.0f}")
+                reasons.append(f"Ticket price ₹{price:.0f} within budget ≤ ₹{max_p:.0f}")
         else:
             dist = (min_p - price) if price < min_p else (price - max_p)
             scale = max(max_p if has_max else min_p, 100.0)

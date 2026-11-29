@@ -35,6 +35,7 @@ from backend.services.event_service import (
     delete_event,
     get_all_events,
     get_event_by_id,
+    normalize_existing_dataset_ticket_prices,
     recalibrate_over_capacity_predictions,
     seed_events_if_empty,
     update_event,
@@ -60,6 +61,7 @@ CORS(app, supports_credentials=True)
 init_db()
 seed_default_users()
 seed_events_if_empty(limit=120)
+normalize_existing_dataset_ticket_prices()
 recalibrate_over_capacity_predictions()
 
 

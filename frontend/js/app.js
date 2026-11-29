@@ -28,8 +28,8 @@ function escapeHtml(value) {
 }
 
 function formatINR(value) {
-  const num = Number(value || 0);
-  return `₹${num.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const num = Math.round(Number(value || 0));
+  return `₹${num.toLocaleString("en-IN")}`;
 }
 
 function getErrMsg(res, fallback) {

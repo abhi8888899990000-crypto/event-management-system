@@ -736,6 +736,37 @@ class RegressionAndUnitTests(unittest.TestCase):
         self.assertTrue(os.path.exists(resolved))
         self.assertTrue(ml_service.is_model_available)
 
+    def test_dataset_ticket_prices_normalized_to_199_299_399(self):
+        """Seeded and migrated catalog ticket prices normalize cleanly to 199, 299, or 399."""
+        from backend.services.event_service import (
+            normalize_dataset_ticket_price,
+            normalize_existing_dataset_ticket_prices,
+        )
+
+        self.assertEqual(normalize_dataset_ticket_price(37.50), 199.0)
+        self.assertEqual(normalize_dataset_ticket_price(76.54), 299.0)
+        self.assertEqual(normalize_dataset_ticket_price(164.25), 399.0)
+
+        with database.db_session() as (_conn, cur):
+            cur.execute(
+                """
+                INSERT INTO events (
+                    organizer_id, source, title, event_type, location, weather, day_of_week,
+                    ticket_price, number_of_speakers, duration_hours, topic, sponsor,
+                    marketing_budget, social_media_promotion, previous_attendance, predicted_attendance,
+                    capacity, registrations, attendance, cancellations, revenue, event_date
+                ) VALUES (NULL, 'dataset', 'Legacy Decimal Event', 'Workshop', 'Lagos', 'Sunny', 'Friday',
+                          76.54, 2, 2.0, 'Music', 'Yes', 1000.0, 1, 500, 500.0, 1000, 0, 0, 0, 0.0, '2026-12-31 20:00')
+                """
+            )
+            legacy_id = cur.lastrowid
+
+        updated_cnt = normalize_existing_dataset_ticket_prices()
+        self.assertGreaterEqual(updated_cnt, 1)
+        with database.db_session() as (_conn, cur):
+            row = cur.execute("SELECT ticket_price FROM events WHERE event_id = ?", (legacy_id,)).fetchone()
+        self.assertEqual(float(row["ticket_price"]), 299.0)
+
 
 if __name__ == "__main__":
     unittest.main()

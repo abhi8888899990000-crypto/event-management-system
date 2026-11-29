@@ -8,6 +8,16 @@ from backend.ml.pipeline import ml_service
 from backend.ml.preprocessor import NumericValidationError, parse_duration, validate_numeric_input
 
 
+def normalize_dataset_ticket_price(raw_price):
+    """Map raw CSV prices cleanly to rounded retail tiers (199, 299, 399)."""
+    p = float(raw_price or 0.0)
+    if p < 65.0:
+        return 199.0
+    if p < 130.0:
+        return 299.0
+    return 399.0
+
+
 def _predict_single_event_attendance(payload, event_id=None, log_predictions=False):
     df = pd.DataFrame([{
         **({"event_id": event_id} if event_id is not None else {}),
@@ -54,6 +64,7 @@ def seed_events_if_empty(limit=100):
     base_date = datetime.now() + timedelta(days=2)
     capacities = [random.choice([500, 1000, 2000, 3500, 5000]) for _ in range(len(df))]
     df["capacity"] = capacities
+    df["Ticket Price"] = df["Ticket Price"].apply(normalize_dataset_ticket_price)
 
     preds = ml_service.predict_attendance(df, log_predictions=False)
 
@@ -80,7 +91,7 @@ def seed_events_if_empty(limit=100):
                     str(row["Location"]),
                     str(row["Weather"]),
                     str(row["Day of Week"]),
-                    round(float(row["Ticket Price"]), 2),
+                    float(normalize_dataset_ticket_price(row["Ticket Price"])),
                     int(row["Number of Speakers"]),
                     parse_duration(row["Duration"]),
                     str(row["Topic"]),
@@ -162,7 +173,7 @@ def validate_event_payload(data):
         "location": str(data.get("location", "Lagos") or "Lagos").strip(),
         "weather": str(data.get("weather", "Sunny") or "Sunny").strip(),
         "day_of_week": str(data.get("day_of_week", "Saturday") or "Saturday").strip(),
-        "ticket_price": round(ticket_price, 2),
+        "ticket_price": float(round(ticket_price)),
         "number_of_speakers": speakers,
         "duration_hours": round(duration, 2),
         "topic": str(data.get("topic", "Technology") or "Technology").strip(),
@@ -317,7 +328,23 @@ def recalibrate_over_capacity_predictions():
     """Startup guard fixing any legacy stored event predictions that exceed venue capacity."""
     return recalibrate_stored_predictions(only_over_capacity=True)
 
-    return get_event_by_id(event_id)
+
+def normalize_existing_dataset_ticket_prices():
+    """Upgrade legacy decimal dataset ticket prices in SQLite/Postgres cleanly to 199, 299, or 399."""
+    with db_session() as (_conn, cursor):
+        cursor.execute(
+            """
+            UPDATE events
+            SET ticket_price = CASE
+                WHEN ticket_price < 65 THEN 199.0
+                WHEN ticket_price < 130 THEN 299.0
+                ELSE 399.0
+            END
+            WHERE source = 'dataset'
+              AND ticket_price NOT IN (199.0, 299.0, 399.0)
+            """
+        )
+        return int(cursor.rowcount or 0)
 
 
 def delete_event(event_id):
