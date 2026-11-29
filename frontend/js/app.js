@@ -85,8 +85,61 @@ function renderHeroStars() {
   ctx.globalAlpha = 1;
 }
 
-// ==================== INITIALIZATION ====================
-function enterHomePage() {
+// ==================== INITIALIZATION & PAGE ROUTING ====================
+const VALID_APP_TABS = new Set(["discover", "tickets", "analytics", "activity", "scanner"]);
+const LAST_TAB_STORAGE_KEY = "gatherly_last_tab";
+
+function getDefaultTabForRole(role) {
+  return (role === "organizer" || role === "admin") ? "analytics" : "discover";
+}
+
+function isTabAllowedForRole(tabName, role) {
+  if (!VALID_APP_TABS.has(tabName)) return false;
+  const isOrganizer = role === "organizer" || role === "admin";
+  if (tabName === "tickets") return !isOrganizer;
+  if (tabName === "analytics" || tabName === "activity" || tabName === "scanner") return isOrganizer;
+  return true;
+}
+
+function resolveTargetTab(requestedTab, role) {
+  if (isTabAllowedForRole(requestedTab, role)) return requestedTab;
+  return getDefaultTabForRole(role);
+}
+
+function saveActiveTab(tabName) {
+  if (!VALID_APP_TABS.has(tabName)) return;
+  try {
+    sessionStorage.setItem(LAST_TAB_STORAGE_KEY, tabName);
+  } catch (_err) {
+    // Ignore storage errors in restricted browsing modes
+  }
+}
+
+function getSavedTab() {
+  try {
+    const saved = sessionStorage.getItem(LAST_TAB_STORAGE_KEY);
+    return VALID_APP_TABS.has(saved) ? saved : null;
+  } catch (_err) {
+    return null;
+  }
+}
+
+function parseHashRoute() {
+  return (window.location.hash || "").replace(/^#/, "").trim().toLowerCase();
+}
+
+function setHashRoute(routeName, { replace = false } = {}) {
+  if (!routeName) return;
+  const targetHash = `#${routeName}`;
+  if (window.location.hash === targetHash) return;
+  if (replace && window.history && typeof window.history.replaceState === "function") {
+    window.history.replaceState(null, "", targetHash);
+  } else {
+    window.location.hash = targetHash;
+  }
+}
+
+function enterHomePage(targetTab = null, { updateHash = true, replaceHash = false } = {}) {
   if (!State.currentUser.authenticated) {
     showToast("Please sign in or create an account to enter.", "info");
     openAuthModal();
@@ -102,36 +155,93 @@ function enterHomePage() {
   if (landing) landing.style.display = "none";
   if (shell) shell.style.display = "block";
   updateUserBadge();
-  requestAnimationFrame(renderHeroStars);
+
+  const resolvedTab = resolveTargetTab(
+    targetTab || State.activeTab || getSavedTab(),
+    State.currentUser.role
+  );
+  const hashChangedOnFallback = Boolean(targetTab && resolvedTab !== targetTab);
+  switchTab(resolvedTab, {
+    updateHash,
+    replaceHash: replaceHash || hashChangedOnFallback
+  });
   window.scrollTo({ top: 0 });
 }
 
-function showLandingView() {
+function showLandingView({ updateHash = true, replaceHash = false } = {}) {
   document.body.classList.add("landing-active");
   const landing = document.getElementById("landingView");
   const shell = document.getElementById("mainAppShell");
   if (shell) shell.style.display = "none";
   if (landing) landing.style.display = "flex";
   updateUserBadge();
+  if (updateHash) {
+    setHashRoute("home", { replace: replaceHash });
+  }
   if (typeof window.initGatherlySparkles === "function") {
     window.initGatherlySparkles();
   }
   window.scrollTo({ top: 0 });
 }
 
+function goToHomePage() {
+  saveActiveTab(State.activeTab);
+  showLandingView({ updateHash: true });
+}
+window.goToHomePage = goToHomePage;
+
 function handleLandingAccountClick() {
   updateUserBadge();
   openAuthModal();
 }
 
+function setupHashNavigation() {
+  window.addEventListener("hashchange", () => {
+    const route = parseHashRoute();
+    const isOnLanding = document.body.classList.contains("landing-active");
+    if (!route || route === "home") {
+      if (!isOnLanding) {
+        showLandingView({ updateHash: false });
+      }
+      return;
+    }
+    if (VALID_APP_TABS.has(route)) {
+      if (!State.currentUser.authenticated) {
+        showLandingView({ updateHash: true, replaceHash: true });
+        showToast("Please sign in to view that page.", "info");
+        openAuthModal();
+        return;
+      }
+      if (isOnLanding) {
+        enterHomePage(route, { updateHash: false });
+      } else if (State.activeTab !== route) {
+        switchTab(resolveTargetTab(route, State.currentUser.role), { updateHash: false });
+      }
+    }
+  });
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
-  if (typeof window.initGatherlySparkles === "function") {
-    window.initGatherlySparkles();
-  }
   setupNavigation();
   setupEventListeners();
   setupModalShortcuts();
+  setupHashNavigation();
   await syncAuthSession();
+
+  const initialRoute = parseHashRoute();
+  if (State.currentUser.authenticated && VALID_APP_TABS.has(initialRoute)) {
+    // Stay on the active page when the browser refreshes
+    enterHomePage(initialRoute, { updateHash: true, replaceHash: true });
+    await loadModelStatus();
+    if (State.activeTab !== "discover") {
+      await loadEvents();
+    }
+    return;
+  }
+
+  if (typeof window.initGatherlySparkles === "function") {
+    window.initGatherlySparkles();
+  }
   updateUserBadge();
   await loadModelStatus();
   await loadEvents();
@@ -168,10 +278,9 @@ function setupModalShortcuts() {
 function applyAuthenticatedSession(user, message, toastType = "success") {
   State.currentUser = { ...user, authenticated: true };
   State.recommendedEvents = [];
-  updateUserBadge();
   showToast(message, toastType);
-  const nextTab = (user.role === "organizer" || user.role === "admin") ? "analytics" : "discover";
-  switchTab(nextTab);
+  const nextTab = getDefaultTabForRole(user.role);
+  enterHomePage(nextTab, { updateHash: true });
   if (nextTab !== "discover") {
     loadEvents();
   }
@@ -204,9 +313,10 @@ function setupNavigation() {
   });
 }
 
-function switchTab(tabName) {
-  if (!tabName) return;
+function switchTab(tabName, { updateHash = true, replaceHash = false } = {}) {
+  if (!tabName || !VALID_APP_TABS.has(tabName)) return;
   State.activeTab = tabName;
+  saveActiveTab(tabName);
 
   document.querySelectorAll(".nav-tab").forEach((t) => {
     const active = t.dataset.tab === tabName;
@@ -219,6 +329,10 @@ function switchTab(tabName) {
     sec.classList.toggle("active", active);
     sec.style.display = active ? "block" : "none";
   });
+
+  if (updateHash && !document.body.classList.contains("landing-active")) {
+    setHashRoute(tabName, { replace: replaceHash });
+  }
 
   window.scrollTo({ top: 0, behavior: "smooth" });
 
@@ -247,7 +361,9 @@ function updateUserBadge() {
   const tabLabel = document.getElementById("tabDiscoverLabel");
   const sessionFooter = document.getElementById("authSessionFooter");
   const signedInLabel = document.getElementById("authSignedInLabel");
-  const enterWebsiteBtn = document.getElementById("btnEnterWebsiteFromAuth");
+  const landingPrimaryBtn = document.getElementById("btnLandingAccount");
+  const landingSignOutBtn = document.getElementById("btnLandingSignOut");
+  const topbarSignOutBtn = document.getElementById("btnTopbarSignOut");
 
   if (pill) pill.textContent = isOrganizer ? "Organizer" : "User";
   if (nameEl) nameEl.textContent = State.currentUser.name || "Guest User";
@@ -255,18 +371,23 @@ function updateUserBadge() {
   if (tabLabel) tabLabel.textContent = isOrganizer ? "Event Catalog" : "Browse Events";
   if (discoverTitle) discoverTitle.textContent = isOrganizer ? "Event Catalog" : "Browse Events";
 
+  if (landingPrimaryBtn) {
+    landingPrimaryBtn.textContent = "Sign In";
+  }
+  if (landingSignOutBtn) {
+    landingSignOutBtn.style.display = State.currentUser.authenticated ? "inline-flex" : "none";
+  }
+  if (topbarSignOutBtn) {
+    topbarSignOutBtn.style.display = State.currentUser.authenticated ? "inline-flex" : "none";
+  }
+
   if (sessionFooter && signedInLabel) {
     if (State.currentUser.authenticated) {
       sessionFooter.style.display = "flex";
-      signedInLabel.textContent = `${State.currentUser.name} (${isOrganizer ? "Organizer" : "User"})`;
+      signedInLabel.textContent = `Signed in as ${State.currentUser.name} (${isOrganizer ? "Organizer" : "User"})`;
     } else {
       sessionFooter.style.display = "none";
     }
-  }
-
-  if (enterWebsiteBtn) {
-    const onLanding = document.body.classList.contains("landing-active");
-    enterWebsiteBtn.style.display = State.currentUser.authenticated && onLanding ? "inline-flex" : "none";
   }
 }
 
@@ -1392,7 +1513,6 @@ async function handleLoginSubmit(e) {
   if (res.ok && res.data.success) {
     closeAuthModal();
     applyAuthenticatedSession(res.data.user, `Signed in as ${res.data.user.name}.`, "success");
-    enterHomePage();
   } else {
     showToast(getErrMsg(res, "Invalid email or password."), "error");
   }
@@ -1421,7 +1541,6 @@ async function handleRegisterSubmit(e) {
   if (res.ok && res.data.success) {
     closeAuthModal();
     applyAuthenticatedSession(res.data.user, `Welcome, ${res.data.user.name}!`, "success");
-    enterHomePage();
   } else {
     showToast(getErrMsg(res, "Registration failed."), "error");
   }
@@ -1437,8 +1556,13 @@ async function handleLogout() {
     authenticated: false
   };
   State.recommendedEvents = [];
+  try {
+    sessionStorage.removeItem(LAST_TAB_STORAGE_KEY);
+  } catch (_err) {
+    // Ignore storage cleanup error
+  }
   closeAuthModal();
-  switchTab("discover");
-  showLandingView();
+  switchTab("discover", { updateHash: false });
+  showLandingView({ updateHash: true, replaceHash: true });
   showToast("Signed out. Sign in with your Account to enter.", "info");
 }

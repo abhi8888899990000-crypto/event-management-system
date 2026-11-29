@@ -32,9 +32,14 @@
       <div class="sparkles-mask" aria-hidden="true"></div>
     </div>
 
-    <button type="button" id="btnLandingAccount" class="sparkles-account-btn" onclick="handleLandingAccountClick()">
-      Sign In
-    </button>
+    <div class="sparkles-actions">
+      <button type="button" id="btnLandingAccount" class="sparkles-account-btn" onclick="handleLandingAccountClick()">
+        Sign In
+      </button>
+      <button type="button" id="btnLandingSignOut" class="sparkles-account-btn sparkles-account-btn-secondary" style="display: none;" onclick="handleLogout()">
+        Sign Out
+      </button>
+    </div>
   </section>
 
   <!-- ==================== MAIN APPLICATION SHELL ==================== -->
@@ -43,7 +48,7 @@
   <!-- Single Clean Header -->
   <header class="topbar">
     <div class="topbar-inner">
-      <a href="#" class="brand" onclick="switchTab('discover'); return false;">
+      <a href="#home" class="brand" onclick="goToHomePage(); return false;" title="Return to Home page">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 32 32" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg">
             <defs>
@@ -62,6 +67,9 @@
       </a>
 
       <nav class="nav-tabs" role="tablist" aria-label="Primary Navigation">
+        <button type="button" role="tab" aria-selected="false" class="nav-tab nav-tab-home" data-tab="home" id="navTabHome" onclick="goToHomePage()">
+          Home
+        </button>
         <button type="button" role="tab" aria-selected="true" class="nav-tab active" data-tab="discover" id="navTabDiscover" onclick="switchTab('discover')">
           <span id="tabDiscoverLabel">Browse Events</span>
         </button>
@@ -83,6 +91,9 @@
         <span class="user-greeting" id="userNameDisplay">Guest User</span>
         <button type="button" class="btn role-switch-btn" id="btnSwitchRole" title="Switch between User and Organizer views">
           Switch to Organizer
+        </button>
+        <button type="button" class="btn btn-topbar-signout" id="btnTopbarSignOut" onclick="handleLogout()" title="Sign out of your account">
+          Sign Out
         </button>
       </div>
     </div>
@@ -511,7 +522,6 @@
       <div id="authSessionFooter" class="auth-footer" style="display: none;">
         <span id="authSignedInLabel" class="table-sub"></span>
         <div class="auth-footer-actions">
-          <button type="button" class="btn btn-primary btn-sm" id="btnEnterWebsiteFromAuth" style="display: none;" onclick="enterHomePage()">Enter Website</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="handleLogout()">Sign Out</button>
         </div>
       </div>

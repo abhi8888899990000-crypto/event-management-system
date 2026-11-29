@@ -262,6 +262,24 @@ body.role-organizer .attendee-only {
   box-shadow: 0 6px 22px rgba(43, 157, 255, 0.36), 0 0 14px rgba(122, 92, 255, 0.25);
 }
 
+.btn-topbar-signout {
+  padding: 9px 16px;
+  font-size: 13.5px;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+}
+
+.btn-topbar-signout:hover:not(:disabled) {
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+  transform: translateY(-1px);
+}
+
 /* ==================== LAYOUT & HERO ==================== */
 .container {
   max-width: 1160px;
@@ -1664,8 +1682,18 @@ body.landing-active {
   background: radial-gradient(350px 200px at top center, transparent 20%, #000000 88%);
 }
 
-.sparkles-account-btn {
+.sparkles-actions {
   margin-top: 1.25rem;
+  position: relative;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.sparkles-account-btn {
   position: relative;
   z-index: 20;
   font-size: 0.92rem;
@@ -1678,6 +1706,15 @@ body.landing-active {
   cursor: pointer;
   box-shadow: 0 2px 12px rgba(255, 255, 255, 0.06);
   transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.sparkles-account-btn-secondary {
+  color: var(--text-muted);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.sparkles-account-btn-secondary:hover {
+  color: #FFFFFF;
 }
 
 .sparkles-account-btn:hover {
