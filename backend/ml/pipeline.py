@@ -34,6 +34,20 @@ class MLPredictionService:
         self.metadata = None
         self.load_latest_model()
 
+    @staticmethod
+    def _resolve_model_path(raw_path):
+        """Resolve stored metadata paths across Windows and Linux hosts via MODELS_DIR fallback."""
+        if not raw_path:
+            return None
+        if os.path.exists(raw_path):
+            return raw_path
+        filename = str(raw_path).replace("\\", "/").split("/")[-1]
+        if filename:
+            candidate = os.path.join(MODELS_DIR, filename)
+            if os.path.exists(candidate):
+                return candidate
+        return raw_path
+
     def load_latest_model(self):
         meta_file = os.path.join(MODELS_DIR, "latest_model_meta.json")
         if not os.path.exists(meta_file):
@@ -44,9 +58,9 @@ class MLPredictionService:
             with open(meta_file, "r") as f:
                 self.metadata = json.load(f)
 
-            pipeline_file = self.metadata.get("pipeline_file")
-            model_file = self.metadata.get("model_file")
-            prep_file = self.metadata.get("preprocessor_file")
+            pipeline_file = self._resolve_model_path(self.metadata.get("pipeline_file"))
+            model_file = self._resolve_model_path(self.metadata.get("model_file"))
+            prep_file = self._resolve_model_path(self.metadata.get("preprocessor_file"))
 
             if pipeline_file and os.path.exists(pipeline_file):
                 self.pipeline = joblib.load(pipeline_file)

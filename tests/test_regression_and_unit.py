@@ -727,6 +727,15 @@ class RegressionAndUnitTests(unittest.TestCase):
         self.assertIsNone(pk_ignore)
         self.assertIn("ON CONFLICT DO NOTHING", pg_ignore)
 
+    def test_model_path_resolution_handles_windows_paths_on_linux(self):
+        """Windows-recorded metadata paths resolve cleanly against MODELS_DIR for Render Linux."""
+        resolved = ml_service._resolve_model_path(
+            r"C:\Users\abhi8\OneDrive\Desktop\Event management system\backend\data\models\pipeline_v1.0-linear.joblib"
+        )
+        self.assertIsNotNone(resolved)
+        self.assertTrue(os.path.exists(resolved))
+        self.assertTrue(ml_service.is_model_available)
+
 
 if __name__ == "__main__":
     unittest.main()

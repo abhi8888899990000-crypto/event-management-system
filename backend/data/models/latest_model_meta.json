@@ -9,9 +9,9 @@
   "level_1_model_mae": 91.40273415984258,
   "level_1_r2": 0.978,
   "beat_baseline": true,
-  "pipeline_file": "C:\\Users\\abhi8\\OneDrive\\Desktop\\Event management system\\backend\\data\\models\\pipeline_v1.0-linear.joblib",
-  "model_file": "C:\\Users\\abhi8\\OneDrive\\Desktop\\Event management system\\backend\\data\\models\\model_v1.0-linear.joblib",
-  "preprocessor_file": "C:\\Users\\abhi8\\OneDrive\\Desktop\\Event management system\\backend\\data\\models\\preprocessor_v1.0-linear.joblib",
+  "pipeline_file": "pipeline_v1.0-linear.joblib",
+  "model_file": "model_v1.0-linear.joblib",
+  "preprocessor_file": "preprocessor_v1.0-linear.joblib",
   "comparison": {
     "linear": {
       "mae": 91.4,
