@@ -23,14 +23,27 @@ _INSERT_RE = re.compile(r"^\s*INSERT\s+(?:OR\s+IGNORE\s+)?INTO\s+([a-zA-Z_][a-zA
 _OR_IGNORE_RE = re.compile(r"\bINSERT\s+OR\s+IGNORE\s+INTO\b", re.IGNORECASE)
 
 
-def get_database_url():
-    url = os.environ.get("DATABASE_URL", "").strip()
+def _normalize_pg_url(url):
+    url = (url or "").strip()
     if url.startswith("postgres://"):
         return "postgresql://" + url[len("postgres://"):]
     return url
 
 
+def get_database_url():
+    """Return pooled Neon/Postgres URL (DATABASE_URL) for runtime queries."""
+    return _normalize_pg_url(os.environ.get("DATABASE_URL", ""))
+
+
+def get_direct_database_url():
+    """Return unpooled/direct Neon URL (DATABASE_URL_UNPOOLED) for DDL/migrations per Neon best practices."""
+    direct = _normalize_pg_url(os.environ.get("DATABASE_URL_UNPOOLED", ""))
+    return direct or get_database_url()
+
+
 def is_postgres():
+    if os.environ.get("GATHERLY_USE_SQLITE") == "1":
+        return False
     return get_database_url().startswith("postgresql://")
 
 
@@ -124,16 +137,21 @@ class _PostgresCursorWrapper:
         return getattr(self._cur, name)
 
 
-def _connect_postgres():
+def _connect_postgres(direct=False):
     import psycopg
     from psycopg.rows import dict_row
 
-    return psycopg.connect(get_database_url(), row_factory=dict_row, connect_timeout=15)
+    conn_url = get_direct_database_url() if direct else get_database_url()
+    # Disable server-side prepared statements when connecting via Neon PgBouncer (-pooler)
+    connect_kwargs = {"row_factory": dict_row, "connect_timeout": 15}
+    if not direct and "-pooler" in conn_url:
+        connect_kwargs["prepare_threshold"] = None
+    return psycopg.connect(conn_url, **connect_kwargs)
 
 
-def get_db_connection():
+def get_db_connection(direct=False):
     if is_postgres():
-        return _connect_postgres()
+        return _connect_postgres(direct=direct)
     conn = sqlite3.connect(DB_PATH, timeout=15.0)
     conn.row_factory = sqlite3.Row
     return conn
@@ -355,7 +373,8 @@ def _init_postgres(conn, raw_cursor):
 
 
 def init_db():
-    conn = get_db_connection()
+    # Use direct/unpooled connection for schema DDL & triggers per Neon best practices
+    conn = get_db_connection(direct=True)
     try:
         cursor = conn.cursor()
         if is_postgres():

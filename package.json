@@ -1,0 +1,14 @@
+{
+  "name": "gatherly-event-management",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node --check frontend/js/sparkles.js && node --check frontend/js/api.js && node --check frontend/js/app.js && python -m compileall -q backend",
+    "start": "python backend/app.py",
+    "test": "python -m unittest discover -s tests -v"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.8",
+    "@neon/env": "^2.1.11"
+  }
+}

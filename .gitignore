@@ -24,3 +24,5 @@ backend/data/models/*random_forest*.joblib
 Thumbs.db
 *.log
 tmp/
+.neon
+node_modules/

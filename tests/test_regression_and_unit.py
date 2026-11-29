@@ -4,6 +4,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+os.environ.setdefault("GATHERLY_USE_SQLITE", "1")
 
 import numpy as np
 import pandas as pd

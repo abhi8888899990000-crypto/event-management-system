@@ -1,5 +1,36 @@
 import os
 
+
+def _load_env_files():
+    """Load .env.local then .env without overriding real environment variables."""
+    root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    candidates = [os.path.join(root_dir, ".env.local"), os.path.join(root_dir, ".env")]
+    try:
+        from dotenv import load_dotenv
+        for path in candidates:
+            if os.path.exists(path):
+                load_dotenv(path, override=False)
+        return
+    except ImportError:
+        pass
+
+    for path in candidates:
+        if not os.path.exists(path):
+            continue
+        with open(path, "r", encoding="utf-8") as f:
+            for raw_line in f:
+                line = raw_line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                k = k.strip()
+                v = v.strip().strip('"').strip("'")
+                if k and k not in os.environ:
+                    os.environ[k] = v
+
+
+_load_env_files()
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 MODELS_DIR = os.path.join(DATA_DIR, "models")
