@@ -1,0 +1,25 @@
+{
+  "version_name": "v1.0-linear",
+  "model_type": "linear",
+  "trained_at": "2026-11-25 10:38:13",
+  "training_duration_seconds": 1.8,
+  "total_rows_trained": 50000,
+  "train_mean_attendance": 2530.696825,
+  "level_0_baseline_mae": 622.0121355699999,
+  "level_1_model_mae": 91.40273415984258,
+  "level_1_r2": 0.978,
+  "beat_baseline": true,
+  "pipeline_file": "C:\\Users\\abhi8\\OneDrive\\Desktop\\Event management system\\backend\\data\\models\\pipeline_v1.0-linear.joblib",
+  "model_file": "C:\\Users\\abhi8\\OneDrive\\Desktop\\Event management system\\backend\\data\\models\\model_v1.0-linear.joblib",
+  "preprocessor_file": "C:\\Users\\abhi8\\OneDrive\\Desktop\\Event management system\\backend\\data\\models\\preprocessor_v1.0-linear.joblib",
+  "comparison": {
+    "linear": {
+      "mae": 91.4,
+      "r2": 0.978
+    },
+    "random_forest": {
+      "mae": 170.26,
+      "r2": 0.9239
+    }
+  }
+}
